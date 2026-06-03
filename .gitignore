@@ -1,0 +1,17 @@
+node_modules/
+dist/
+*.log
+
+# WXT specific
+.output
+.wxt
+web-ext.config.ts
+stats.html
+stats-*.json
+
+# Editor
+.vscode/*
+!.vscode/extensions.json
+.idea
+.DS_Store
+*.sw?
