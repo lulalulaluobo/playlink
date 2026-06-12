@@ -467,9 +467,12 @@ Skill 直接安装到全局 Skill 总目录 `/Users/luluen/ai-skills/project-evo
 │   ├── desugar-rules.md
 │   └── feedback-and-logging.md
 └── templates/
+    ├── learner-profile.md
+    ├── repo-analysis.md
     ├── project-dna.md
     ├── roadmap.md
     ├── progress.md
+    ├── source-map.md
     ├── version-readme.md
     ├── walkthrough.md
     ├── copy-guide.md
