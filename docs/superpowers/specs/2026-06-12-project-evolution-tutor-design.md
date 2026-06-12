@@ -67,8 +67,10 @@ CodeGraph 工具门禁
 -> 生成并验证当前版本
 -> 阅读理解
 -> 完整临摹
+-> 收集反馈与 ??? 行内疑问
 -> 三项验收
 -> 更新进度并生成下一版本
+-> 最终评估版本
 -> 课程完成
 -> 项目 DNA 卡片与可迁移模块总结
 ```
@@ -174,25 +176,29 @@ Skill 逐个询问与项目相关的已掌握知识，例如语言基础、框�
 ## 6. 产物结构
 
 ```text
-.learn/<项目名>/
-├── learner-profile.md
-├── repo-analysis.md
-├── project-dna.md
-├── roadmap.md
-├── source-map.md
-├── progress.md
-├── versions/
-│   └── v00-<能力名>/
-│       ├── README.md
-│       ├── reference/
-│       ├── practice/
-│       ├── walkthrough.md
-│       ├── copy-guide.md
-│       ├── desugar.md
-│       └── assessment.md
-└── migration/
-    ├── project-dna-card.md
-    └── transferable-modules.md
+.learn/
+├── learning-log.jsonl
+└── <项目名>/
+    ├── learner-profile.md
+    ├── repo-analysis.md
+    ├── project-dna.md
+    ├── roadmap.md
+    ├── source-map.md
+    ├── progress.md
+    ├── versions/
+    │   ├── v00-<能力名>/
+    │   │   ├── README.md
+    │   │   ├── reference/
+    │   │   ├── practice/
+    │   │   ├── walkthrough.md
+    │   │   ├── copy-guide.md
+    │   │   ├── desugar.md
+    │   │   └── assessment.md
+    │   └── final-assessment/
+    │       └── assessment.md
+    └── migration/
+        ├── project-dna-card.md
+        └── transferable-modules.md
 ```
 
 ### 6.1 全局文件
@@ -203,6 +209,7 @@ Skill 逐个询问与项目相关的已掌握知识，例如语言基础、框�
 - `roadmap.md`：V0 到 Vn 的能力路线和当前解锁状态。
 - `source-map.md`：教学版本与真实源码的持续映射。
 - `progress.md`：版本生成状态、学习反馈和验收记录。
+- `.learn/learning-log.jsonl`：跨项目的追加式学习日志，提供轻量级整体进度入口。
 
 ### 6.2 单版本文件
 
@@ -216,12 +223,25 @@ Skill 逐个询问与项目相关的已掌握知识，例如语言基础、框�
 
 `reference/` 与 `practice/` 必须保持运行结构一致，防止学习者临摹到一个无法验证的伪项目。
 
+### 6.3 可验证掌握项
+
+`roadmap.md` 中每个版本都必须包含 checkbox 形式的掌握项。掌握项只能描述可观察行为，使用“能够……”句式，例如：
+
+```markdown
+- [ ] 能够解释 Popup 与 Content Script 的职责差异
+- [ ] 能够从用户配置追踪到本地播放器协议 URL
+- [ ] 能够说明本版封装解决了哪一处重复或耦合
+```
+
+禁止使用“了解”“熟悉”“学习了”等不可验证表述。掌握项只能在运行、临摹和解释验收全部通过后勾选。
+
 ## 7. 单版本生成流程
 
 每次只处理一个版本：
 
 ```text
 读取 progress 与学习反馈
+-> 扫描当前项目的 ??? 行内疑问
 -> 从 roadmap 选择当前版本
 -> 用 CodeGraph 定位相关符号和调用链
 -> 阅读真实源码并确认行为
@@ -241,6 +261,14 @@ Skill 逐个询问与项目相关的已掌握知识，例如语言基础、框�
 - 新增知识点控制在 1 至 3 个；
 - 关键教学结论都要指向真实源码；
 - 不提前生成下一版本目录或代码。
+
+从第二个能力版本（例如 `v01`）起，新版本的 `walkthrough.md` 必须按以下顺序开篇：
+
+1. 上一版本验收题复盘；
+2. 上一版本全部 `???` 疑问的集中解答；
+3. 当前版本新增能力。
+
+若上一版本没有 `???`，第二部分明确写“上一版本没有未处理的行内疑问”，不得省略该部分。
 
 ## 8. 学习流程
 
@@ -270,6 +298,33 @@ V1 固定使用两个阶段。
 
 V1 不包含半遮挡补全和独立实现任务。
 
+### 8.3 文档模式与对话模式
+
+- **文档模式**负责完整、连贯、可复习的知识讲解，包括示例、源码映射、解糖和正确答案复盘。
+- **对话模式**负责诊断学习状态、提出苏格拉底式问题和给予最小提示。面对学习者的直接知识问题时，先确认其当前理解，再针对断点提示，避免立刻倾倒完整答案。
+- 对话中形成的重要纠正和结论必须写回当前版本文档或 `progress.md`，不能只存在于聊天记录中。
+
+文档是长期学习载体，对话是自适应控制层；两者不能互相取代。
+
+### 8.4 行内疑问与反馈
+
+学习者可以在 `walkthrough.md`、`copy-guide.md`、`assessment.md` 或 `practice/` 源码中加入：
+
+```text
+???[为什么这里必须使用 browser.storage？]
+？？？[这个回调和普通函数有什么区别？]
+```
+
+每次生成新版本前，Skill 必须扫描当前项目的学习文档和 `practice/` 源码，收集所有半角或全角 `???` 标注。扫描必须排除依赖目录、构建产物、缓存和 `reference/`，避免把第三方代码或参考答案误当成学习反馈。
+
+处理规则：
+
+- 严重误解先在对话中用不超过 2 轮的苏格拉底提问澄清；
+- 其余疑问集中写入下一版本 `walkthrough.md` 的固定解答部分；
+- 疑问体现出的兴趣方向和思维习惯可用于调整讲解角度，但不能改变项目核心路线；
+- 与当前掌握项直接相关且尚未解决的疑问会阻断当前版本通过；扩展性问题可以记录后顺延；
+- `walkthrough.md`、`copy-guide.md` 和 `assessment.md` 末尾保留“你的反馈”区域，供学习者记录困难、收获和希望调整的节奏。
+
 ## 9. 封装与语法糖演化
 
 封装和语法糖属于必学内容，但不能在学习者尚未理解朴素数据流时提前出现。
@@ -297,7 +352,7 @@ V1 不包含半遮挡补全和独立实现任务。
 
 不得为了展示设计模式而制造问题，也不得永久停留在教学用简化写法。
 
-## 10. 验收与推进
+## 10. 验收、反馈与推进
 
 学习者通过以下三项后，才允许生成下一版本：
 
@@ -307,7 +362,45 @@ V1 不包含半遮挡补全和独立实现任务。
 
 解释验收采用温和但不放水的费曼式追问。每轮只问 1 至 2 个关键问题，优先针对用户解释中的跳步、术语替代和因果断层。零基础学习者答不清时，Skill 提供最小补充讲解或更换类比，不要求其从空白独立重写。
 
+当前版本的 `assessment.md` 只给问题和验收方法，不在同一文件直接给出解释题答案。正确答案与回答评估写入下一能力版本的 `walkthrough.md`；最后一个能力版本的答案写入最终评估文件。
+
 通过后更新 `progress.md` 和 `roadmap.md`，再生成下一个版本。未通过时只修复当前学习断点，不推进路线。
+
+### 10.1 验收记录
+
+每次验收必须在 `progress.md` 记录：
+
+- 运行命令和结果；
+- 临摹完成状态；
+- 学习者对解释题的回答摘要；
+- 已确认掌握项；
+- 仍未解决的疑问；
+- 下一版本需要调整的讲解深度或节奏。
+
+### 10.2 学习日志
+
+`.learn/learning-log.jsonl` 只允许追加，不得覆盖或修改历史记录。每通过一个版本以及完成最终评估时，追加一条单行 JSON：
+
+```json
+{"date":"YYYY-MM-DD","project":"jellyfin-native-player","version":"v01","status":"passed","mastered":["可验证能力"],"open_questions":[],"next":"v02"}
+```
+
+再次进入已有学习项目时，Skill 先读取日志末尾记录了解整体状态，再读取对应项目的 `progress.md` 和当前版本材料。日志用于快速定位，具体教学判断仍以项目文件为准。
+
+### 10.3 最终评估版本
+
+当所有能力版本的掌握项均已勾选后，不立即生成迁移总结，而是创建 `versions/final-assessment/assessment.md`。
+
+最终评估版本：
+
+- 不引入新功能、新代码、新抽象或新知识；
+- 复盘最后一个能力版本的解释题和全部未处理 `???`；
+- 运行或演示完整核心用户流程；
+- 要求学习者解释项目从 V0 到最终版本的关键演化因果；
+- 要求学习者说明至少一个封装或语法糖的朴素等价实现；
+- 检查所有路线掌握项是否形成闭环。
+
+只有最终评估通过后，课程才进入完成状态并生成迁移产物。
 
 ## 11. 可靠性与错误处理
 
@@ -334,7 +427,7 @@ CodeGraph、README、配置、源码和运行行为发生冲突时：
 
 ## 12. 课程完成与迁移产物
 
-完成最后一个版本后，Skill 生成：
+最终评估通过后，Skill 生成：
 
 - `migration/project-dna-card.md`：项目的输入、处理、输出、核心能力链和架构演化摘要；
 - `migration/transferable-modules.md`：本项目中可迁移的能力模块。
@@ -363,20 +456,24 @@ skills/project-evolution-tutor/
 │   ├── 04-generate-version.md
 │   ├── 05-guide-learning.md
 │   ├── 06-assess-version.md
-│   └── 07-summarize-migration.md
+│   ├── 07-final-assessment.md
+│   └── 08-summarize-migration.md
 ├── references/
 │   ├── complexity-control.md
 │   ├── evolution-rules.md
 │   ├── source-verification.md
-│   └── desugar-rules.md
+│   ├── desugar-rules.md
+│   └── feedback-and-logging.md
 └── templates/
     ├── project-dna.md
     ├── roadmap.md
+    ├── progress.md
     ├── version-readme.md
     ├── walkthrough.md
     ├── copy-guide.md
     ├── desugar.md
-    └── assessment.md
+    ├── assessment.md
+    └── final-assessment.md
 ```
 
 `SKILL.md` 只负责触发条件、状态识别、总流程和工作流路由。详细规则放在按需读取的 workflow、reference 和 template 文件中。
@@ -395,6 +492,8 @@ V1 明确不包含：
 - 脱离真实代码的通用知识课程；
 - CodeGraph 不可用时的静默降级分析。
 
+阶段复盘不在范围外：学习者可随时要求回顾已经完成的版本。阶段复盘不能提前生成最终迁移总结，也不能跳过当前版本验收。
+
 ## 15. V1 验收标准
 
 Skill 实现完成后，必须在 `jellyfin-native-player` 仓库中验证：
@@ -407,7 +506,12 @@ Skill 实现完成后，必须在 `jellyfin-native-player` 仓库中验证：
 6. 第一个 `reference/` 能通过适用的类型检查、构建和测试；
 7. 能生成阅读讲解、完整临摹指引和三项验收内容；
 8. 能说明当前版本是否包含封装或语法糖，并在首次引入时提供解糖；
-9. 所有教学代码都能映射回真实源码；
-10. 原项目源码保持不变。
+9. 能生成可验证掌握项，并只在三项验收通过后勾选；
+10. 能采集 `???` 行内疑问，并在下一版本固定复盘；
+11. 能把通过记录追加到 `.learn/learning-log.jsonl`；
+12. 能在全部能力版本完成后生成无新内容的最终评估版本；
+13. 只有最终评估通过后才生成项目 DNA 卡片和迁移模块；
+14. 所有教学代码都能映射回真实源码；
+15. 原项目源码保持不变。
 
 满足以上条件，V1 才视为完成。
