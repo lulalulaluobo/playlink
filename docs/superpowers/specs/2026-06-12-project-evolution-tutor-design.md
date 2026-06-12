@@ -444,10 +444,12 @@ CodeGraph、README、配置、源码和运行行为发生冲突时：
 
 V1 不建设跨项目模块知识库，也不自动匹配其他仓库。
 
-## 13. Skill 文件结构
+## 13. 全局 Skill 文件结构
+
+Skill 直接安装到全局 Skill 总目录 `/Users/luluen/ai-skills/project-evolution-tutor/`。该目录是唯一维护源，不在当前项目的 `skills/` 或其他 Skill 目录复制第二份，避免内容漂移。
 
 ```text
-skills/project-evolution-tutor/
+/Users/luluen/ai-skills/project-evolution-tutor/
 ├── SKILL.md
 ├── workflows/
 │   ├── 01-codegraph-gate.md
