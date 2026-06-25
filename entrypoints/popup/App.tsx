@@ -3,39 +3,53 @@ import './App.css';
 
 function App() {
   const [jellyfinUrl, setJellyfinUrl] = useState('');
+  const [embyUrl, setEmbyUrl] = useState('');
+  const [activeServer, setActiveServer] = useState('jellyfin'); // 'jellyfin' | 'emby'
   const [playerScheme, setPlayerScheme] = useState('iina://weblink?url=');
   const [isEnabled, setIsEnabled] = useState(true);
   const [showStatus, setShowStatus] = useState(false);
-  const [isCustomScheme, setIsCustomScheme] = useState(false);
 
   // 1. 初始化时从 chrome.storage.local 加载配置
   useEffect(() => {
-    chrome.storage.local.get(['jellyfinUrl', 'playerScheme', 'isEnabled'], (res) => {
+    chrome.storage.local.get(['jellyfinUrl', 'embyUrl', 'activeServer', 'playerScheme', 'isEnabled'], (res: any) => {
       if (res.jellyfinUrl !== undefined) setJellyfinUrl(res.jellyfinUrl);
-      if (res.playerScheme !== undefined) {
-        const scheme = res.playerScheme;
-        setPlayerScheme(scheme);
-        // 如果不在预设列表中，标记为自定义协议
-        const presets = ['iina://weblink?url=', 'vlc://', 'potplayer://', 'nplayer-http://'];
-        if (!presets.includes(scheme)) {
-          setIsCustomScheme(true);
+      if (res.embyUrl !== undefined) setEmbyUrl(res.embyUrl);
+      if (res.activeServer !== undefined) {
+        setActiveServer(res.activeServer);
+      } else {
+        // 默认激活有值的那个服务器
+        if (res.embyUrl && !res.jellyfinUrl) {
+          setActiveServer('emby');
+        } else {
+          setActiveServer('jellyfin');
         }
       }
+      if (res.playerScheme !== undefined) setPlayerScheme(res.playerScheme);
       if (res.isEnabled !== undefined) setIsEnabled(res.isEnabled);
     });
   }, []);
 
   // 2. 保存配置到 chrome.storage.local
   const handleSave = () => {
-    const cleanedUrl = jellyfinUrl.trim().replace(/\/$/, ''); // 去除尾部斜杠
+    const cleanedJellyfin = jellyfinUrl.trim().replace(/\/$/, '');
+    const cleanedEmby = embyUrl.trim().replace(/\/$/, '');
     
     chrome.storage.local.set({
-      jellyfinUrl: cleanedUrl,
+      jellyfinUrl: cleanedJellyfin,
+      embyUrl: cleanedEmby,
+      activeServer: activeServer,
       playerScheme: playerScheme.trim(),
       isEnabled: isEnabled
     }, () => {
-      console.log('Jellyfin config saved:', { cleanedUrl, playerScheme, isEnabled });
-      setJellyfinUrl(cleanedUrl);
+      console.log('PlayLink config saved:', { 
+        jellyfinUrl: cleanedJellyfin,
+        embyUrl: cleanedEmby,
+        activeServer,
+        playerScheme,
+        isEnabled 
+      });
+      setJellyfinUrl(cleanedJellyfin);
+      setEmbyUrl(cleanedEmby);
       setShowStatus(true);
       setTimeout(() => {
         setShowStatus(false);
@@ -43,34 +57,66 @@ function App() {
     });
   };
 
-  const handleSelectChange = (val: string) => {
-    if (val === 'custom') {
-      setIsCustomScheme(true);
-      setPlayerScheme('');
-    } else {
-      setIsCustomScheme(false);
-      setPlayerScheme(val);
-    }
-  };
-
   return (
     <div className="popup-container">
       <header className="popup-header">
         <span className="header-icon">🎬</span>
-        <h2>Jellyfin 本地播放器配置</h2>
+        <h2>PlayLink 配置</h2>
       </header>
 
       <main className="popup-main">
-        <div className="form-group">
-          <label htmlFor="jellyfin-url">Jellyfin 服务器地址</label>
-          <input
-            id="jellyfin-url"
-            type="text"
-            placeholder="例如: http://192.168.2.61:7777"
-            value={jellyfinUrl}
-            onChange={(e) => setJellyfinUrl(e.target.value)}
-          />
-          <small className="help-text">支持内网 IP、自定义域名及端口（末尾无斜杠）</small>
+        <div className="form-group flex-col gap-3">
+          <label>服务器地址配置 (单选切换激活)</label>
+          
+          {/* Jellyfin 服务器行 */}
+          <div className={`server-row ${activeServer === 'jellyfin' ? 'active' : ''}`} onClick={() => setActiveServer('jellyfin')}>
+            <div className="server-radio-container">
+              <input
+                type="radio"
+                id="radio-jellyfin"
+                name="activeServer"
+                value="jellyfin"
+                checked={activeServer === 'jellyfin'}
+                onChange={() => setActiveServer('jellyfin')}
+                className="server-radio"
+                onClick={(e) => e.stopPropagation()}
+              />
+            </div>
+            <div className="server-input-group" onClick={(e) => e.stopPropagation()}>
+              <label htmlFor="radio-jellyfin">Jellyfin 地址</label>
+              <input
+                type="text"
+                placeholder="例如: http://192.168.2.61:8096"
+                value={jellyfinUrl}
+                onChange={(e) => setJellyfinUrl(e.target.value)}
+              />
+            </div>
+          </div>
+
+          {/* Emby 服务器行 */}
+          <div className={`server-row ${activeServer === 'emby' ? 'active' : ''}`} onClick={() => setActiveServer('emby')}>
+            <div className="server-radio-container">
+              <input
+                type="radio"
+                id="radio-emby"
+                name="activeServer"
+                value="emby"
+                checked={activeServer === 'emby'}
+                onChange={() => setActiveServer('emby')}
+                className="server-radio"
+                onClick={(e) => e.stopPropagation()}
+              />
+            </div>
+            <div className="server-input-group" onClick={(e) => e.stopPropagation()}>
+              <label htmlFor="radio-emby">Emby 地址</label>
+              <input
+                type="text"
+                placeholder="例如: http://192.168.2.61:8097"
+                value={embyUrl}
+                onChange={(e) => setEmbyUrl(e.target.value)}
+              />
+            </div>
+          </div>
         </div>
 
         <div className="form-group">
@@ -78,25 +124,13 @@ function App() {
           <div className="select-wrapper">
             <select
               id="player-select"
-              value={isCustomScheme ? 'custom' : playerScheme}
-              onChange={(e) => handleSelectChange(e.target.value)}
-            >
-              <option value="iina://weblink?url=">IINA (macOS 推荐)</option>
-              <option value="vlc://">VLC (跨平台)</option>
-              <option value="potplayer://">PotPlayer (Windows)</option>
-              <option value="nplayer-http://">nPlayer</option>
-              <option value="custom">自定义协议...</option>
-            </select>
-          </div>
-          {isCustomScheme && (
-            <input
-              type="text"
-              className="mt-2"
-              placeholder="自定义协议 (例如 mpv:// )"
               value={playerScheme}
               onChange={(e) => setPlayerScheme(e.target.value)}
-            />
-          )}
+            >
+              <option value="iina://weblink?url=">IINA (macOS 推荐)</option>
+              <option value="potplayer://">PotPlayer (Windows)</option>
+            </select>
+          </div>
         </div>
 
         <div className="form-group row">

@@ -3,8 +3,8 @@ dist/
 *.log
 
 # WXT specific
-.output
-.wxt
+.output/
+.wxt/
 web-ext.config.ts
 stats.html
 stats-*.json
@@ -12,6 +12,12 @@ stats-*.json
 # Editor
 .vscode/*
 !.vscode/extensions.json
-.idea
+.idea/
 .DS_Store
 *.sw?
+Thumbs.db
+
+# AI & Workspace Configs
+.agents/
+.learn/
+skills/
